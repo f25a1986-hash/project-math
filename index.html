@@ -1,0 +1,418 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Calculus in Agro-Product Technology: Mangosteen Extraction Rates</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+</head>
+<body class="bg-gray-50 text-gray-800 font-sans min-h-screen flex flex-col justify-between">
+
+    <header class="bg-emerald-700 text-white py-6 shadow-md">
+        <div class="container mx-auto px-4">
+            <h1 class="text-3xl font-bold">Agro-Product Processing Optimization</h1>
+            <p class="text-emerald-100 text-sm mt-1">Applying Derivatives to Monitor Phytochemical Extraction Rates in Malaysia</p>
+        </div>
+    </header>
+
+    <main class="container mx-auto px-4 py-8 flex-grow grid grid-cols-1 lg:grid-cols-3 gap-8">
+        
+        <div class="lg:col-span-1 space-y-6">
+            <div class="bg-white p-6 rounded-xl shadow-sm border border-gray-100">
+                <h2 class="text-xl font-bold text-emerald-800 mb-3">The Bioscience Scenario</h2>
+                <p class="text-gray-600 text-sm leading-relaxed">
+                    In Agro-Product Technology (SFP), maximizing the efficiency of extracting bioactive compounds is vital. In Malaysia, the valorization of <strong>Mangosteen (<em>Garcinia mangostana</em>) pericarp</strong> waste into high-value xanthone extracts is a major focus for functional foods.
+                </p>
+                <p class="text-gray-600 text-sm leading-relaxed mt-2">
+                    This simulator models the total yield of xanthone extract ($mg/g$) over a 60-minute ethanol extraction cycle. Yield initially accelerates as solvent penetrates the cell matrices, then slows down as the solution approaches saturation. 
+                </p>
+                <div class="mt-4 pt-3 border-t border-gray-100 text-xs text-gray-500">
+                    <span class="font-semibold">Data Reference Model:</span> Based on extraction kinetics profiles documented in the <em>Malaysian Journal of Analytical Sciences (MJAS)</em> and MARDI research frameworks.
+                </div>
+            </div>
+
+            <div class="bg-white p-6 rounded-xl shadow-sm border border-gray-100">
+                <h2 class="text-xl font-bold text-emerald-800 mb-3">The Mathematical Model</h2>
+                
+                <div class="mb-4">
+                    <h3 class="text-xs font-semibold uppercase text-gray-400 tracking-wider">Yield Function $f(x)$</h3>
+                    <p class="text-sm font-mono bg-gray-50 p-2 rounded text-emerald-700 mt-1">
+                        $f(x) = -0.005x^2 + 0.6x + 2$
+                    </p>
+                    <p class="text-xs text-gray-500 mt-1">Where $x$ is time in minutes, and $f(x)$ is Xanthone Yield ($mg/g$).</p>
+                </div>
+
+                <div>
+                    <h3 class="text-xs font-semibold uppercase text-gray-400 tracking-wider">The Derivative $f'(x)$ (Rate of Change)</h3>
+                    <p class="text-sm font-mono bg-gray-50 p-2 rounded text-amber-700 mt-1">
+                        $f'(x) = -0.01x + 0.6$
+                    </p>
+                    <p class="text-xs text-gray-500 mt-1">Calculates the instantaneous extraction speed ($mg/g/\text{min}$) at exactly time $x$.</p>
+                </div>
+            </div>
+        </div>
+
+        <div class="lg:col-span-2 space-y-6">
+            <div class="bg-white p-6 rounded-xl shadow-sm border border-gray-100 flex flex-col justify-between h-full">
+                <div>
+                    <h2 class="text-xl font-bold text-gray-800">Interactive Extraction Velocity Graph</h2>
+                    <p class="text-xs text-gray-500 mb-4">Click anywhere along the chart line to analyze the instantaneous derivative at that specific process timeframe.</p>
+                </div>
+
+                <div class="relative w-full h-72 md:h-96">
+                    <canvas id="extractionChart"></canvas>
+                </div>
+
+                <div id="analysisOutput" class="mt-6 p-4 bg-amber-50 border border-amber-200 rounded-xl transition-all duration-300 opacity-100">
+                    <div class="flex items-center justify-between border-b border-amber-200 pb-2 mb-2">
+                        <span class="text-xs font-bold uppercase tracking-wider text-amber-800">Process Node Analysis</span>
+                        <span id="outputTime" class="text-sm font-mono font-bold text-amber-900">Time: 0 mins</span>
+                    </div>
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                        <div>
+                            <p class="text-xs text-gray-500">Current Extracted Yield $f(x)$:</p>
+                            <p id="outputYield" class="text-lg font-bold text-gray-800">2.00 mg/g</p>
+                        </div>
+                        <div>
+                            <p class="text-xs text-gray-500">Instantaneous Rate $f'(x)$:</p>
+                            <p id="outputRate" class="text-lg font-bold text-emerald-700">+0.60 mg/g/min</p>
+                        </div>
+                    </div>
+                    <div class="mt-3 pt-2 border-t border-dashed border-amber-200">
+                        <p class="text-xs font-semibold text-amber-900">What this means in the factory floor:</p>
+                        <p id="outputExplanation" class="text-xs text-gray-600 mt-0.5 leading-relaxed">
+                            The extraction process has just started. Solvent is aggressively dissolving solutes from the mangosteen pericarp matrix at its maximum speed.
+                        </p>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </main>
+
+    <footer class="bg-gray-800 text-gray-400 text-xs py-4 border-t border-gray-700">
+        <div class="container mx-auto px-4 text-center">
+            SFP: Agro Product Technology Application Simulator • Conceptualized via Calculus Principles
+        </div>
+    </footer>
+
+    <script>
+        // 1. Generate Mathematical Data Array for Charting
+        const totalDuration = 60; // Minutes
+        const labels = [];
+        const yieldData = [];
+        const rateData = [];
+
+        // Yield Function: f(x) = -0.005x^2 + 0.6x + 2
+        function getYield(x) {
+            return -0.005 * Math.pow(x, 2) + 0.6 * x + 2;
+        }
+
+        // Derivative Function: f'(x) = -0.01x + 0.6
+        function getRate(x) {
+            return -0.01 * x + 0.6;
+        }
+
+        for (let x = 0; x <= totalDuration; x += 2) {
+            labels.push(x);
+            yieldData.push(getYield(x).toFixed(2));
+            rateData.push(getRate(x).toFixed(2));
+        }
+
+        // 2. Layman Interpretive Logic Generator based on Derivative Value
+        function getLaymanExplanation(time, rate) {
+            if (time === 0) {
+                return "The extraction process has just started. Solvent is aggressively dissolving solutes from the mangosteen pericarp matrix at its maximum speed.";
+            } else if (rate > 0.4) {
+                return `Highly productive zone. The extraction is running rapidly (+${rate} mg/g/min). The solvent concentration gradient is high, drawing mass efficiently out of the crop tissue.`;
+            } else if (rate > 0.1) {
+                return `Diminishing returns phase. The rate has slowed to +${rate} mg/g/min because the ethanol solution is filling up with xanthones, reducing driving force.`;
+            } else if (rate > 0) {
+                return `Critically close to equilibrium. The process is crawling at +${rate} mg/g/min. Leaving the batch running much longer wasting energy and operating costs for marginal gains.`;
+            } else {
+                return `Perfect equilibrium reached (f'(x) = 0). The solution is saturated. Running the extractor further yields nothing and may cause thermal degradation of our functional ingredients.`;
+            }
+        }
+
+        // 3. Initialize Interactive Chart.js Object
+        const ctx = document.getElementById('extractionChart').getContext('2d');
+        const extractionChart = new Chart(ctx, {
+            type: 'line',
+            data: {
+                labels: labels,
+                datasets: [{
+                    label: 'Total Xanthone Yield (mg/g)',
+                    data: yieldData,
+                    borderColor: '#047857', // Emerald 700
+                    backgroundColor: 'rgba(4, 120, 87, 0.05)',
+                    borderWidth: 3,
+                    fill: true,
+                    tension: 0.2,
+                    pointRadius: 2,
+                    pointHoverRadius: 7,
+                    pointHoverBackgroundColor: '#b45309' // Amber 700 for selection
+                }]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                plugins: {
+                    legend: {
+                        position: 'top',
+                    }
+                },
+                scales: {
+                    x: {
+                        title: {
+                            display: true,
+                            text: 'Extraction Time (Minutes)',
+                            font: { weight: 'bold' }
+                        }
+                    },
+                    y: {
+                        title: {
+                            display: true,
+                            text: 'Xanthone Concentration (mg/g)',
+                            font: { weight: 'bold' }
+                        },
+                        min: 0,
+                        max: 22
+                    }
+                },
+                // Animation settings to draw user attention
+                animation: {
+                    duration: 1500,
+                    easing: 'easeOutQuart'
+                },
+                // Trigger action when user clicks an data point on the graph
+                onClick: (event, activeElements) => {
+                    if (activeElements.length > 0) {
+                        const index = activeElements[0].index;
+                        const selectedTime = labels[index];
+                        
+                        <!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Calculus in Agro-Product Technology: Mangosteen Extraction Rates</title>
+    <script src="https://cdn.tailwindcss.com/"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script id="MathJax-script" async src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js"></script>
+</head>
+<body class="bg-slate-50 text-slate-800 font-sans min-h-screen flex flex-col justify-between">
+
+    <header class="bg-emerald-800 text-white py-6 shadow-md border-b-4 border-amber-500">
+        <div class="container mx-auto px-4 flex flex-col md:flex-row justify-between items-center">
+            <div>
+                <h1 class="text-2xl md:text-3xl font-bold tracking-tight">Agro-Product Process Optimization</h1>
+                <p class="text-emerald-200 text-xs md:text-sm mt-1">Applying First Derivatives to Monitor Functional Ingredient Extraction Rates</p>
+            </div>
+            <div class="mt-3 md:mt-0 bg-emerald-900 px-4 py-2 rounded-lg border border-emerald-700 text-xs font-semibold text-amber-400">
+                SFP: Agro Product Technology
+            </div>
+        </div>
+    </header>
+
+    <main class="container mx-auto px-4 py-8 flex-grow grid grid-cols-1 lg:grid-cols-3 gap-8">
+        
+        <div class="lg:col-span-1 space-y-6">
+            
+            <div class="bg-white p-6 rounded-xl shadow-sm border border-slate-200">
+                <h2 class="text-lg font-bold text-emerald-800 mb-3 flex items-center gap-2">
+                    <span>🌱</span> The Bioscience Scenario
+                </h2>
+                <p class="text-sm text-slate-600 leading-relaxed mb-3">
+                    In food processing and agro-product tech, extracting high-value bioactive compounds from agricultural side-streams is a core focus. In Malaysia, <strong>Mangosteen (<em>Garcinia mangostana</em>) pericarp</strong> is heavily studied for its high concentration of alpha-mangostin (a potent antioxidant xanthone).
+                </p>
+                <p class="text-sm text-slate-600 leading-relaxed">
+                    During solid-liquid extraction (e.g., using food-grade ethanol), the target yield changes non-linearly over time. Initially, mass transfer is incredibly fast as solute dissolves from surface structures. Over time, concentration gradients decrease, and the rate slows down as the solvent approaches physical saturation. 
+                </p>
+                <div class="mt-4 pt-3 border-t border-slate-100 text-xs text-slate-500">
+                    <span class="font-semibold block mb-1">Data Model Source Reference:</span>
+                    Derived from kinetic profiles seen in regional open-access platforms like the <em>Malaysian Journal of Analytical Sciences (MJAS)</em> and the <em>MARDI Research Journal</em> extraction efficiency archives.
+                </div>
+            </div>
+
+            <div class="bg-white p-6 rounded-xl shadow-sm border border-slate-200">
+                <h2 class="text-lg font-bold text-emerald-800 mb-3 flex items-center gap-2">
+                    <span>🧮</span> Calculus Framework
+                </h2>
+                
+                <div class="mb-4 bg-slate-50 p-3 rounded-lg border border-slate-100">
+                    <h3 class="text-xs font-bold uppercase text-slate-400 tracking-wider mb-1">Yield Curve Function \(f(x)\)</h3>
+                    <div class="text-base text-emerald-700 font-mono my-1">
+                        $$f(x) = -0.005x^2 + 0.6x + 2$$
+                    </div>
+                    <p class="text-xs text-slate-500 leading-normal mt-1">
+                        Predicts total cumulative Xanthone Yield (\(mg/g\)) at any timestamp \(x\) (from 0 to 60 minutes).
+                    </p>
+                </div>
+
+                <div class="bg-slate-50 p-3 rounded-lg border border-slate-100">
+                    <h3 class="text-xs font-bold uppercase text-slate-400 tracking-wider mb-1">Instantaneous Extraction Rate \(f'(x)\)</h3>
+                    <div class="text-base text-amber-700 font-mono my-1">
+                        $$f'(x) = \frac{df}{dx} = -0.01x + 0.6$$
+                    </div>
+                    <p class="text-xs text-slate-500 leading-normal mt-1">
+                        Calculated via the power rule, this represents the <em>instantaneous velocity</em> of the extraction (\(mg/g/\text{minute}\)) at exactly minute \(x\).
+                    </p>
+                </div>
+            </div>
+        </div>
+
+        <div class="lg:col-span-2 flex flex-col space-y-6">
+            
+            <div class="bg-white p-6 rounded-xl shadow-sm border border-slate-200 flex flex-col justify-between flex-grow">
+                <div>
+                    <h2 class="text-xl font-bold text-slate-800 mb-1">Interactive Yield & Velocity Interface</h2>
+                    <p class="text-xs text-slate-500 mb-4">Click directly on any data point along the curve line to compute and translate the mathematical derivative at that exact processing stage.</p>
+                </div>
+
+                <div class="relative w-full h-64 md:h-80 lg:h-96 my-auto">
+                    <canvas id="kineticsChart"></canvas>
+                </div>
+
+                <div id="inspectorPanel" class="mt-6 p-4 bg-amber-50 border border-amber-200 rounded-xl transition-all duration-300">
+                    <div class="flex items-center justify-between border-b border-amber-200 pb-2 mb-3">
+                        <span class="text-xs font-bold uppercase tracking-widest text-amber-800 flex items-center gap-1">
+                            <span>🔍</span> Real-Time Factory Floor Insight
+                        </span>
+                        <span id="labelTime" class="text-sm font-mono font-bold text-amber-900 bg-amber-200 px-2 py-0.5 rounded">Time: 0 mins</span>
+                    </div>
+                    
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 mb-3">
+                        <div>
+                            <p class="text-xs uppercase text-slate-500 font-semibold">Total Yield Accumulation \(f(x)\):</p>
+                            <p id="labelYield" class="text-xl font-black text-slate-800 mt-0.5">2.00 mg/g</p>
+                        </div>
+                        <div>
+                            <p class="text-xs uppercase text-slate-500 font-semibold">Extraction Velocity Derivative \(f'(x)\):</p>
+                            <p id="labelRate" class="text-xl font-black text-emerald-700 mt-0.5">+0.60 mg/g/min</p>
+                        </div>
+                    </div>
+                    
+                    <div class="pt-2 border-t border-dashed border-amber-200">
+                        <p class="text-xs font-bold text-amber-900">Layman Interpretation:</p>
+                        <p id="labelExplanation" class="text-xs text-slate-600 mt-1 leading-relaxed">
+                            The process has just begun. Fresh solvent makes initial contact with the crushed mangosteen rind, ripping out cell compounds at maximum capacity.
+                        </p>
+                    </div>
+                </div>
+            </div>
+            
+        </div>
+    </main>
+
+    <footer class="bg-slate-800 text-slate-400 text-xs py-4 border-t border-slate-700 text-center">
+        <div class="container mx-auto px-4">
+            Industrial Kinematic Simulation Framework &bull; Designed for SFP Undergraduate Curriculum
+        </div>
+    </footer>
+
+    <script>
+        // Setup initial configuration variables
+        const maxTime = 60; // Simulation run-time in minutes
+        const intervals = 2; // Step intervals for smoother plots
+        const timeLabels = [];
+        const yieldPlotData = [];
+
+        // Mathematical Function Definitions
+        function calculateYield(x) {
+            // f(x) = -0.005x^2 + 0.6x + 2
+            return -0.005 * Math.pow(x, 2) + 0.6 * x + 2;
+        }
+
+        function calculateDerivative(x) {
+            // f'(x) = -0.01x + 0.6
+            return -0.01 * x + 0.6;
+        }
+
+        // Loop execution to pre-populate points for ChartJS
+        for (let x = 0; x <= maxTime; x += intervals) {
+            timeLabels.push(x);
+            yieldPlotData.push(calculateYield(x).toFixed(2));
+        }
+
+        // Translation dictionary to map mathematical derivatives to applied factory floor dynamics
+        function translateDerivativeToLayman(time, rate) {
+            if (time === 0) {
+                return "The extraction has just kicked off. The pure solvent is capturing available surface xanthones without resistance, producing our highest extraction speed.";
+            } else if (rate > 0.45) {
+                return `Highly Efficient Phase. At ${time} minutes, the extraction is roaring along at +${rate} mg/g/min. The solvent is penetrating deeper into the particle matrix smoothly. Keep the system running!`;
+            } else if (rate > 0.20) {
+                return `Moderate Deceleration. The extraction speed has dropped down to +${rate} mg/g/min. The liquid is slowly becoming crowded with dissolved matter, reducing the osmotic driving force.`;
+            } else if (rate > 0.05) {
+                return `Tail-End Production. The derivative shows a crawl of only +${rate} mg/g/min. We are burning thermal energy for almost negligible changes in yield return.`;
+            } else if (rate <= 0.05 && rate >= 0) {
+                return `Equilibrium Zone (f'(x) ≈ 0). Extraction velocity has ground to a halt (+${rate} mg/g/min). The liquid is completely saturated. Stop the process now to save cost and avoid chemical breakdown!`;
+            } else {
+                return "System saturation exceeded. Yield is degrading due to prolonged thermal exposure.";
+            }
+        }
+
+        // Initialize and build the interactive chart
+        const canvasCtx = document.getElementById('kineticsChart').getContext('2d');
+        const kineticsChart = new Chart(canvasCtx, {
+            type: 'line',
+            data: {
+                labels: timeLabels,
+                datasets: [{
+                    label: 'Xanthone Concentration Yield (mg/g)',
+                    data: yieldPlotData,
+                    borderColor: '#047857', // Tailwind Emerald 700
+                    backgroundColor: 'rgba(4, 120, 87, 0.06)',
+                    borderWidth: 3.5,
+                    fill: true,
+                    tension: 0.15,
+                    pointRadius: 3,
+                    pointHoverRadius: 8,
+                    pointHoverBackgroundColor: '#d97706', // Tailwind Amber 600
+                    pointHoverBorderColor: '#ffffff'
+                }]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                plugins: {
+                    legend: {
+                        display: true,
+                        position: 'top',
+                        labels: { boxWidth: 15, font: { size: 11 } }
+                    }
+                },
+                scales: {
+                    x: {
+                        title: {
+                            display: true,
+                            text: 'Extraction Processing Time (Minutes)',
+                            font: { size: 12, weight: 'bold' }
+                        },
+                        grid: { color: '#f1f5f9' }
+                    },
+                    y: {
+                        title: {
+                            display: true,
+                            text: 'Xanthone Concentration Yield f(x) [mg/g]',
+                            font: { size: 12, weight: 'bold' }
+                        },
+                        min: 0,
+                        max: 22,
+                        grid: { color: '#e2e8f0' }
+                    }
+                },
+                // Add a smooth easing animation on initialization load
+                animation: {
+                    duration: 1200,
+                    easing: 'easeOutCubic'
+                },
+                // Click listener handles point detection and recalculates properties
+                onClick: (evt, activeElements) => {
+                    if (activeElements && activeElements.length > 0) {
+                        const dataIndex = activeElements[0].index;
+                        const targetTime = timeLabels[dataIndex];
+                        
+                        // Execute our formulas relative to the selection index
+                        const preciseYield = calculateYield(targetTime).toFixed(2);
+                        const preciseRate = calculateDerivative(targetTime).toFixed(2);
+                        const intuitive
